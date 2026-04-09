@@ -1,4 +1,4 @@
-# McFamily Project 🏥👨‍👩‍👧
+# McFamily Project 
 
 Plataforma integral de apoyo para familias con niños hospitalizados. Incluye una app móvil Android para cuidadores y niños, y un panel web para trabajadores sociales. Backend compartido en Firebase.
 
