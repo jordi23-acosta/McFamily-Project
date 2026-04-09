@@ -179,6 +179,12 @@ La web y la app Android comparten el mismo proyecto Firebase. Al aceptar una fam
 
 ---
 
+## Documentación
+
+📄 [Manual de Usuario](docs/Manual_de_usos.pdf)
+
+---
+
 ## Licencia
 
 Este proyecto fue desarrollado con fines académicos.
