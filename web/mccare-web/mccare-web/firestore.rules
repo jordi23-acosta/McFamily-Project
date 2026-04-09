@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Families - shared between web (social worker) and mobile app
+    match /families/{familyId} {
+      // Social workers can read/write all
+      allow read, write: if request.auth != null && get(/databases/$(database)/documents/socialWorkers/$(request.auth.uid)).data != null;
+      // Family members can only read/write their own
+      allow read, write: if request.auth != null && request.auth.uid == familyId;
+    }
+
+    // Check-ins - written by mobile, read by web
+    match /checkins/{checkinId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.familyId == request.auth.uid;
+    }
+
+    // Appointments - written by mobile, read by web
+    match /appointments/{appointmentId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.familyId == request.auth.uid;
+    }
+
+    // Memories - written by mobile, read by web
+    match /memories/{memoryId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.familyId == request.auth.uid;
+    }
+
+    // Resources - read by all authenticated
+    match /resources/{resourceId} {
+      allow read: if request.auth != null;
+      allow write: if false; // admin only
+    }
+
+    // Messages (chatbot) - per family
+    match /messages/{messageId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Social workers - web platform only
+    match /socialWorkers/{workerId} {
+      allow read: if request.auth != null;
+      allow write: if false; // admin setup only
+    }
+  }
+}

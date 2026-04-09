@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>McCare Family - Trabajo Social</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+  import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, getDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCV7v5nwKV4H99nX_oeWeiPaMoaHUL6XaM",
+    authDomain: "mccarefamily.firebaseapp.com",
+    projectId: "mccarefamily",
+    storageBucket: "mccarefamily.firebasestorage.app",
+    messagingSenderId: "1073645075701",
+    appId: "1:1073645075701:web:65e0f20946e9051c4019bc"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window._firebaseAuth = auth;
+  window._firebaseDb = db;
+  window._signIn = signInWithEmailAndPassword;
+  window._resetPassword = sendPasswordResetEmail;
+  window._collection = collection;
+  window._getDocs = getDocs;
+  window._addDoc = addDoc;
+  window._doc = doc;
+  window._updateDoc = updateDoc;
+  window._getDoc = getDoc;
+  window._deleteDoc = deleteDoc;
+  window._setDoc = setDoc;
+</script>
+<link href="styles.css" rel="stylesheet">
+</head>
+<body>
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="loginPage" class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">
+        <img src="logo.png" width="42" height="42" style="border-radius:50%;object-fit:cover">
+      </div>
+      <span>McCare Family</span>
+    </div>
+    <h1>Iniciar Sesión</h1>
+    <p class="subtitle">Plataforma de Apoyo Familiar</p>
+
+    <div class="login-field">
+      <label>Correo Electrónico</label>
+      <div class="field-row">
+        <input type="email" id="loginEmail" placeholder="codegolden29@gmail.com">
+      </div>
+    </div>
+
+    <div class="login-field">
+      <div class="login-field-header">
+        <label>Contraseña</label>
+        <a onclick="handleForgotPassword()" style="cursor:pointer">¿Olvidaste tu contraseña?</a>
+      </div>
+      <div class="field-row">
+        <input type="password" id="loginPassword" placeholder="Ingresa tu contraseña" autocomplete="new-password">
+      </div>
+    </div>
+
+    <div id="loginError" style="color:#C62828;font-size:13px;display:none;margin-top:4px"></div>
+
+    <button class="login-btn" onclick="handleLogin()">
+      Entrar <span class="material-icons-outlined" style="font-size:18px">arrow_forward</span>
+    </button>
+
+
+  </div>
+
+
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app" style="display:none;width:100%;display:none">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">
+      <img src="logo.png" width="40" height="40" style="border-radius:10px;object-fit:cover">
+    </div>
+    <div>
+      <h2>McCare Family</h2>
+      <small>Trabajo Social</small>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" data-page="dashboard">
+      <span class="material-icons-outlined">home</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="families">
+      <span class="material-icons-outlined">groups</span> Familias
+    </div>
+    <div class="nav-item" data-page="register">
+      <span class="material-icons-outlined">person_add</span> Registrar Familia
+    </div>
+    <div class="nav-item" data-page="announcements">
+      <span class="material-icons-outlined">campaign</span> Anuncios
+    </div>
+    <div class="nav-item" data-page="alerts">
+      <span class="material-icons-outlined">warning</span> Alertas
+    </div>
+  </div>
+  <div class="sidebar-user" onclick="openProfileModal()" style="cursor:pointer" title="Editar perfil">
+    <div class="avatar" id="userAvatar">?</div>
+    <div class="info">
+      <p id="userName">—</p>
+      <small id="userEmail">—</small>
+    </div>
+    <span class="material-icons-outlined logout-btn" onclick="event.stopPropagation();handleLogout()">logout</span>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ─── Dashboard ─── -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div><h1>Dashboard Ejecutivo</h1><p>Panorama general y métricas clave</p></div>
+    <div class="meta">Última actualización<br><strong id="dashTime">Hoy, --:--</strong></div>
+  </div>
+
+  <div class="stats-grid" id="statsGrid">
+    <div class="card stat-card">
+      <div class="top">
+        <div class="icon-circle" style="background:#E3F2FD;color:var(--blue)"><span class="material-icons-outlined">groups</span></div>
+        <span class="badge up" id="statFamBadge">+12%</span>
+      </div>
+      <span class="label">Familias Atendidas</span>
+      <span class="value" id="statFamilies">-</span>
+    </div>
+    <div class="card stat-card">
+      <div class="top">
+        <div class="icon-circle" style="background:#E8F5E9;color:var(--green)"><span class="material-icons-outlined">home</span></div>
+        <span class="badge up">+5%</span>
+      </div>
+      <span class="label">Ocupación</span>
+      <span class="value" id="statOccupancy">-</span>
+    </div>
+    <div class="card stat-card">
+      <div class="top">
+        <div class="icon-circle" style="background:#FCE4EC;color:var(--red)"><span class="material-icons-outlined">favorite</span></div>
+        <span class="badge up">+0.3</span>
+      </div>
+      <span class="label">Bienestar Promedio</span>
+      <span class="value" id="statWellness">-</span>
+    </div>
+    <div class="card stat-card">
+      <div class="top">
+        <div class="icon-circle" style="background:var(--orange-soft);color:var(--orange)"><span class="material-icons-outlined">schedule</span></div>
+        <span class="badge down" id="statWaitBadge">-2</span>
+      </div>
+      <span class="label">Tiempo Espera</span>
+      <span class="value" id="statWaiting">-</span>
+    </div>
+  </div>
+
+  <div id="alertBannerDash"></div>
+
+  <div class="card" style="margin-bottom:24px">
+    <h3>Impacto Social</h3>
+    <div class="impact-row" style="margin-top:16px">
+      <div class="impact-card"><div class="num orange" id="impactFamilies">-</div><div class="lbl">Familias atendidas este año</div></div>
+      <div class="impact-card"><div class="num green" id="impactNights">-</div><div class="lbl">Noches de alojamiento</div></div>
+      <div class="impact-card"><div class="num purple" id="impactSat">-</div><div class="lbl">Satisfacción familiar</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Families ─── -->
+<div class="page" id="page-families">
+  <div class="page-header">
+    <div><h1>Gestión de Familias</h1><p id="familiesCount">- familias encontradas</p></div>
+  </div>
+  <div class="filters-bar">
+    <input type="text" id="familySearch" placeholder="Buscar por nombre de familia, niño o cuidador...">
+    <select id="familyStatusFilter" onchange="loadFamilies()">
+      <option value="all">Todos los estados</option>
+      <option value="active">Activa</option>
+      <option value="pending">Pendiente</option>
+      <option value="rejected">Rechazada</option>
+    </select>
+  </div>
+  <div id="familiesList"></div>
+</div>
+
+<!-- ─── Family Detail ─── -->
+<div class="page" id="page-familyDetail">
+  <div class="detail-header">
+    <div class="back" onclick="showPage('families')"><span class="material-icons-outlined">arrow_back</span> Volver</div>
+    <div class="tags" id="detailTags"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+    <h1 id="detailFamilyName">-</h1>
+    <small style="color:var(--text2)" id="detailId">ID: -</small>
+  </div>
+  <div class="detail-metrics" id="detailMetrics"></div>
+  <div class="tabs" id="detailTabs">
+    <div class="tab active" data-tab="general" onclick="switchTab(this)">Información General</div>
+    <div class="tab" data-tab="social" onclick="switchTab(this)">Evaluación Social</div>
+    <div class="tab" data-tab="history" onclick="switchTab(this)">Historial</div>
+    <div class="tab" data-tab="notes" onclick="switchTab(this)">Notas</div>
+  </div>
+  <div class="tab-content active" id="tab-general"></div>
+  <div class="tab-content" id="tab-social"></div>
+  <div class="tab-content" id="tab-history"></div>
+  <div class="tab-content" id="tab-notes"></div>
+</div>
+
+<!-- ─── Register ─── -->
+<div class="page" id="page-register">
+  <div class="page-header">
+    <div><h1>Registrar Nueva Familia</h1><p>Complete la información paso a paso</p></div>
+  </div>
+
+  <div class="step-indicator" id="regSteps">
+    <div class="step active" data-step="1"><div class="num">1</div><br>Niño en Tratamiento</div>
+    <div class="step" data-step="2"><div class="num">2</div><br>Acompañantes</div>
+    <div class="step" data-step="3"><div class="num">3</div><br>Evaluación Social</div>
+    <div class="step" data-step="4"><div class="num">4</div><br>Confirmación</div>
+  </div>
+
+  <!-- Step 1: Child -->
+  <div class="card form-step" id="regStep1">
+    <div class="form-section">
+      <h3>👶 Información del Niño en Tratamiento</h3>
+      <p>Datos del paciente pediátrico</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Nombre completo *</label><input id="regChildName" placeholder="Nombre del niño"></div>
+        <div class="form-group"><label>Edad (años) *</label><input type="number" id="regChildAge" min="0" max="17" placeholder="Ej: 7"></div>
+        <div class="form-group"><label>Diagnóstico *</label><input id="regDiagnosis" placeholder="Ej: Leucemia Linfoblástica Aguda"></div>
+        <div class="form-group"><label>Severidad del diagnóstico *</label>
+          <select id="regSeverity">
+            <option value="">Seleccionar...</option>
+            <option value="leve">Leve</option>
+            <option value="moderado">Moderado</option>
+            <option value="grave">Grave</option>
+            <option value="critico">Crítico</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tipo de tratamiento</label><input id="regTreatmentType" placeholder="Ej: Quimioterapia"></div>
+        <div class="form-group"><label>Duración estimada (meses)</label><input type="number" id="regTreatmentMonths" placeholder="Ej: 12"></div>
+        <div class="form-group full"><label>Hospital donde se atiende</label><input id="regHospital" placeholder="Nombre del hospital"></div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="regNextStep(2)">Continuar <span class="material-icons-outlined" style="font-size:18px">arrow_forward</span></button>
+    </div>
+  </div>
+
+  <!-- Step 2: Caregivers -->
+  <div class="card form-step" id="regStep2" style="display:none">
+    <div class="form-section">
+      <h3>👨‍👩‍👧 Información del Cuidador Principal</h3>
+      <p>Datos del acompañante principal</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Nombre completo *</label><input id="regCaregiverName" placeholder="Nombre del cuidador"></div>
+        <div class="form-group"><label>Relación con el niño</label>
+          <select id="regRelation">
+            <option value="madre">Madre</option>
+            <option value="padre">Padre</option>
+            <option value="abuelo">Abuelo/a</option>
+            <option value="tio">Tío/a</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Teléfono *</label><input id="regPhone" placeholder="+52 555 123 4567"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="ejemplo@email.com"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>📍 Lugar de Origen</h3>
+      <p>Ingresa el código postal para calcular la distancia automáticamente</p>
+      <div class="form-grid three">
+        <div class="form-group"><label>Código Postal *</label>
+          <input id="regZipCode" placeholder="Ej: 44100" oninput="lookupZipCode(this.value)">
+          <div class="hint">Se calculará la distancia automáticamente</div>
+        </div>
+        <div class="form-group"><label>Estado</label><input id="regState" placeholder="Se autocompleta" readonly></div>
+        <div class="form-group"><label>Ciudad / Municipio</label><input id="regCity" placeholder="Se autocompleta" readonly></div>
+      </div>
+      <div id="distanceResult" style="display:none" class="distance-result">
+        <span class="material-icons-outlined">place</span>
+        <span id="distanceText"></span>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>👥 Acompañantes Adicionales</h3>
+      <p>Otras personas que acompañan a la familia (opcional)</p>
+      <div id="companionsList"></div>
+      <button class="btn btn-secondary btn-sm" onclick="addCompanion()" style="margin-top:8px">
+        <span class="material-icons-outlined" style="font-size:16px">add</span> Agregar acompañante
+      </button>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="regNextStep(1)"><span class="material-icons-outlined" style="font-size:18px">arrow_back</span> Atrás</button>
+      <button class="btn btn-primary" onclick="regNextStep(3)">Continuar <span class="material-icons-outlined" style="font-size:18px">arrow_forward</span></button>
+    </div>
+  </div>
+
+  <!-- Step 3: Social Evaluation -->
+  <div class="card form-step" id="regStep3" style="display:none">
+    <div class="form-section">
+      <h3>📊 Evaluación Socioeconómica</h3>
+      <p>Información para calcular el índice de vulnerabilidad</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Nivel socioeconómico *</label>
+          <select id="regSocioeconomic">
+            <option value="">Seleccionar...</option>
+            <option value="1">Alto</option>
+            <option value="2">Medio-alto</option>
+            <option value="3">Medio</option>
+            <option value="4">Medio-bajo</option>
+            <option value="5">Bajo</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Red de apoyo familiar *</label>
+          <select id="regSupport">
+            <option value="">Seleccionar...</option>
+            <option value="fuerte">Fuerte - Varios familiares cercanos</option>
+            <option value="moderada">Moderada - Algunos familiares</option>
+            <option value="debil">Débil - Pocos contactos</option>
+            <option value="ninguna">Ninguna - Sin apoyo familiar</option>
+          </select>
+        </div>
+        <div class="form-group"><label>¿Hogar monoparental?</label>
+          <select id="regSingleParent">
+            <option value="false">No</option>
+            <option value="true">Sí</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Número de dependientes</label>
+          <input type="number" id="regDependents" min="1" max="15" placeholder="Ej: 3">
+        </div>
+        <div class="form-group"><label>¿Cuenta con seguro médico?</label>
+          <select id="regInsurance">
+            <option value="false">No</option>
+            <option value="true">Sí</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Tipo de seguro</label>
+          <input id="regInsuranceType" placeholder="Ej: IMSS, ISSSTE, Seguro Popular">
+        </div>
+        <div class="form-group full"><label>Notas adicionales</label>
+          <textarea id="regNotes" placeholder="Observaciones relevantes sobre la situación familiar..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="regNextStep(2)"><span class="material-icons-outlined" style="font-size:18px">arrow_back</span> Atrás</button>
+      <button class="btn btn-primary" onclick="regNextStep(4)">Revisar <span class="material-icons-outlined" style="font-size:18px">arrow_forward</span></button>
+    </div>
+  </div>
+
+  <!-- Step 4: Confirmation -->
+  <div class="card form-step" id="regStep4" style="display:none">
+    <div class="form-section">
+      <h3>✅ Confirmación de Registro</h3>
+      <p>Revisa la información antes de enviar</p>
+      <div id="regSummary"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="regNextStep(3)"><span class="material-icons-outlined" style="font-size:18px">arrow_back</span> Atrás</button>
+      <button class="btn btn-success" onclick="submitRegistration()">
+        <span class="material-icons-outlined" style="font-size:18px">check</span> Registrar Familia
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Announcements ─── -->
+<div class="page" id="page-announcements">
+  <div class="page-header">
+    <div><h1>Anuncios</h1><p>Publica anuncios que verán las familias en la app móvil</p></div>
+    <button class="btn btn-primary" onclick="openAnnouncementModal()">
+      <span class="material-icons-outlined" style="font-size:18px">add</span> Nuevo Anuncio
+    </button>
+  </div>
+  <div id="announcementsList"></div>
+</div>
+
+<!-- ─── Alerts ─── -->
+<div class="page" id="page-alerts">
+  <div class="page-header">
+    <div><h1>Alertas</h1><p>Familias que requieren atención inmediata</p></div>
+  </div>
+  <div class="alert-list" id="alertsList"></div>
+</div>
+
+</div><!-- end .main -->
+</div><!-- end #app -->
+
+<!-- ═══════════ ACCEPT MODAL ═══════════ -->
+<div class="modal-overlay" id="acceptModal">
+  <div class="modal">
+    <h2>✅ Aceptar Familia</h2>
+    <p>Asigna una habitación. Al aceptar, se generarán credenciales de acceso a la app móvil.</p>
+    <div class="form-group" style="margin:16px 0">
+      <label>Número de habitación *</label>
+      <input id="acceptRoom" placeholder="Ej: 302">
+    </div>
+    <p style="font-size:13px;color:var(--text2)">Familia: <strong id="acceptFamilyName">-</strong></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('acceptModal')">Cancelar</button>
+      <button class="btn btn-success" onclick="confirmAccept()"><span class="material-icons-outlined" style="font-size:18px">check</span> Aceptar y Enviar Credenciales</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CREDENTIALS MODAL ═══════════ -->
+<div class="modal-overlay" id="credsModal">
+  <div class="modal">
+    <h2>🎉 Familia Aceptada</h2>
+    <p>Las siguientes credenciales se enviarán al teléfono del cuidador:</p>
+    <div class="creds" id="credsContent"></div>
+    <p style="font-size:12px;color:var(--text2)">Estas credenciales permiten acceder a la app móvil McCare Family.</p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeModal('credsModal');loadFamilies();loadWaiting()">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ APPOINTMENT MODAL ═══════════ -->
+<div class="modal-overlay" id="appointmentModal">
+  <div class="modal">
+    <h2>🧠 Agendar Cita con Psicólogo</h2>
+    <p id="appointmentFamilyName" style="color:var(--text2);font-size:14px;margin-bottom:16px"></p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Nombre del psicólogo</label>
+        <input id="apptPsychologist" placeholder="Ej: Dra. María González">
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="apptDate">
+      </div>
+      <div class="form-group">
+        <label>Hora</label>
+        <input type="time" id="apptTime">
+      </div>
+      <div class="form-group">
+        <label>Notas adicionales</label>
+        <textarea id="apptNotes" placeholder="Motivo de la cita, indicaciones..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('appointmentModal')">Cancelar</button>
+      <button class="btn" style="background:#7B1FA2;color:#fff" onclick="saveAppointment()">
+        <span class="material-icons-outlined" style="font-size:18px">check</span> Agendar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ACTIVITIES MODAL ═══════════ -->
+<div class="modal-overlay" id="activitiesModal">
+  <div class="modal">
+    <h2>🎨 Recomendar Actividades</h2>
+    <p id="activitiesFamilyName" style="color:var(--text2);font-size:14px;margin-bottom:16px"></p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Selecciona actividades recomendadas</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px" id="activitiesList"></div>
+      </div>
+      <div class="form-group">
+        <label>Nota personalizada</label>
+        <textarea id="activityNote" placeholder="Recomendación específica para esta familia..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('activitiesModal')">Cancelar</button>
+      <button class="btn" style="background:#1976D2;color:#fff" onclick="saveActivities()">
+        <span class="material-icons-outlined" style="font-size:18px">check</span> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ANNOUNCEMENT MODAL ═══════════ -->
+<div class="modal-overlay" id="announcementModal">
+  <div class="modal" style="max-width:540px">
+    <h2>📢 Nuevo Anuncio</h2>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Título *</label>
+        <input id="annTitle" placeholder="Ej: Taller de manualidades este sábado">
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea id="annDescription" placeholder="Detalles del anuncio..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Imagen del anuncio (opcional)</label>
+        <input type="file" id="annImage" accept="image/*" onchange="previewAnnImage(this)" style="padding:8px;border:1px solid var(--border);border-radius:10px;font-family:inherit">
+        <span class="hint">JPG, PNG o GIF — máx. 800KB recomendado</span>
+        <img id="annImagePreview" style="display:none;margin-top:10px;max-width:100%;border-radius:10px;max-height:200px;object-fit:contain">
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('announcementModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveAnnouncement()">
+        <span class="material-icons-outlined" style="font-size:18px">send</span> Publicar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PROFILE MODAL ═══════════ -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal" style="max-width:420px">
+    <h2>👤 Mi Perfil</h2>
+    <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
+      <div class="form-group">
+        <label>Nombre completo</label>
+        <input id="profileName" placeholder="Ej: Ana Rodríguez">
+      </div>
+      <div class="form-group">
+        <label>Cargo / Rol</label>
+        <input id="profileRole" placeholder="Ej: Trabajadora Social">
+      </div>
+      <div class="form-group">
+        <label>Correo electrónico</label>
+        <input id="profileEmail" disabled style="background:#f5f5f5;color:var(--text2)">
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="btn btn-secondary" onclick="closeModal('profileModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProfile()">
+        <span class="material-icons-outlined" style="font-size:18px">save</span> Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
